@@ -265,7 +265,189 @@ int main()
 
 ## 求组合数 4
 
-不进行模运算了，用高精度算出来
+不进行模运算了，可以从定义出发，用高精度算出来，实现 mul 和 div
+
+但运行效率会比较低，故先讲 C_a^b 分解质因数：p1^a1 * p2^a2 * ... * pk^a^k。然后就只需要高精度乘法了
+
+如果对每一个数分解质因数为 nsqrt(n)。
+
+故用 a! / (b!(a-b)!)。求 p 的次数，先看分子里面有多少个 p，再减去分母里面 p 的次数，就是 p 的次数。把问题转化成求一个阶乘中包含多少因子 p
+
+`count of p = a//p + a//p^2 + ... + a//p^k`
+
+分别表示 p 的倍数有多少个，p^2 的倍数的个数，以此类推
+
+1. 筛素数
+
+2. 求每个质数的次数
+
+3. 用高精度把这些数乘起来
+
+```
+#include <iostream>
+#include <algorithm>
+
+using namespace std;
+
+const int N = 5010;
+
+int primes[N], cnt;
+int sum[N];
+bool st[N];
+
+void get_primes(int n)
+{
+    for(int i = 2; i <= n; i ++)
+    {
+        if(!st[i]) primes[cnt ++] = i;
+        for(int j = 0; primes[j] <= n / i; j ++)
+        {
+            st[primes[j] * i] = true;
+            if(i % primes[j] == 0) break;
+        }
+    }
+}
+
+int get(int n, int p)
+{
+    int res = 0;
+    while(n)
+    {
+        res += n / p;
+        n /= p;
+    }
+    return res;
+}
+
+vector<int> mul(vector<int> a, int b)
+{
+    vector<int> c;
+    int t = 0;
+    for(int i = 0; i < a.size(); i ++)
+    {
+        t += a[i] * b;
+        c.push_back(t % 10);
+        t /= 10;
+    }
+    
+    while(t)
+    {
+        c.push_back(t % 10);
+        t /= 10;
+    }
+    
+    return c;
+}
+
+int main()
+{
+    int a, b;
+    cin >> a >> b;
+    get_primes(a);
+    
+    for(int i = 0; i < cnt; i ++)
+    {
+        int p = primes[i];
+        sum[i] = get(a, p) - get(b, p) - get(a - b, p);
+    }
+    
+    vector<int> res;
+    res.push_back(1);
+    
+    for(int i = 0; i < cnt; i ++)
+        for(int j = 0; j < sum[i]; j ++)
+            res = mul(res, primes[i]);
+            
+    for(int i = res.size() - 1; i >= 0; i --) cout << res[i];
+    puts("");
+    
+    return 0;
+}
+```
+
+## 满足条件的 01 序列
+
+卡特兰数，把问题转换成一个从原点走路径的问题，应用非常广泛，把排列和路径互相转换
+
+<img width="1560" height="832" alt="QQ_2026-11-29_11-04-21" src="https://github.com/user-attachments/assets/918e6c82-949c-44e6-ab4c-93886f3dd424" />
+
+目的是从 (0, 0) 走到 (6, 6)，每一个排列都对应一个路径。
+
+限制是 x >= y，也就是不经过红线
+
+<img width="828" height="714" alt="QQ_2026-11-29_11-06-33" src="https://github.com/user-attachments/assets/a04b105a-947d-4fd1-9a74-da2f46038817" />
+
+对于经过红线的路径，找到第一次经过红边的点，把该点的后半部分路径做轴对称。终点一定是 (5, 7)。
+
+反过来任何一条从 (0, 0) 走到 (5, 7) 的路径都会经过红线，也就能找到第一次穿过红线的点，做轴对称。与经过红线终点是 (6, 6) 的路径相对应
+
+所以二者方案数是一样的，为 C_12^5。剩下的就是合法的方案数量
+
+答案是 C_12^6 - C_12^5
+
+C_2n^n - C_2n^n-1 = 1/(n+1) C_2n^n
+
+```
+#include <iostream>
+#include <algorithm>
+
+using namespace std;
+
+typedef long long ll;
+
+const int mod = 1e9 + 7;
+
+int qmi(int a, int k, int p)
+{
+    int res = 1;
+    while(k)
+    {
+        if(k & 1) res = (ll) res * a % p;
+        a = (ll) a * a % p;
+        k >>= 1;
+    }
+    return res;
+}
+
+int main()
+{
+    int n;
+    cin >> n;
+    
+    int a = 2 * n, b = n;
+    int res = 1;
+    
+    for(int i = a; i > a - b; i --) res = (ll) res * i % mod;
+    
+    for(int i = 1; i <= b; i ++) res = (ll) res * qmi(i, mod - 2, mod) % mod;
+    
+    res = (ll) res * qmi(n + 1, mod - 2, mod) % mod;
+    
+    cout << res << endl;
+    
+    return 0;
+}
+```
+
+H_n = 1/(n+1) C_2n^n 的应用很广泛：
+
+1. n 对括号组成合法括号序列
+
+2. n 个不同元素依次入栈的出栈序列
+
+3. n 个节点构成不同形态的二叉树
+
+4. 凸 n+2 边形的三角剖分
+
+5. 不越过对角线的网格路径
+
+3，4 利用了递推式: `H_n=\sum_{i=0}^{n-1}H_iH_{n-1-i}`
+
+H_0 = 1
+
+
+
+
 
 
 
