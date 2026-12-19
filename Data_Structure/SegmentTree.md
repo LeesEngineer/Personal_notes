@@ -731,6 +731,8 @@ int main()
 }
 ```
 
+线段树维护的是区间而不是点，故用 `modify(1, find(seg[i].y1), find(seg[i].y2) - 1, seg[i].k);`
+
 <hr>
 
 # 维护序列
