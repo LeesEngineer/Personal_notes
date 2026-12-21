@@ -21,7 +21,7 @@ stk[tt]
 # 模拟队列
 
 ```
-int q[N], hh, tt = 1;
+int q[N], hh, tt = -1;
 
 q[++ tt] = x;
 
