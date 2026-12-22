@@ -180,6 +180,8 @@ c[x] = s[x] - s[x - lowbit(x)]
 
 </br>
 
+树状数组维护已遍历元素的出现次数
+
 ```
 #include <iostream>
 #include <cstring>
@@ -373,6 +375,8 @@ b1 b2 b3 ... bx
 <p>这题还可以用平衡树来做</p>
 
 <p>树状数组加上二分查找左边界</p>
+
+典型的树状数组维护剩余元素，解决动态第 k 小问题
 
 ```
 #include <iostream>
